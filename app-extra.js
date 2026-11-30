@@ -1,4 +1,4 @@
-(window.__V=window.__V||{})['app-extra']='7.5.15';
+(window.__V=window.__V||{})['app-extra']='7.5.16';
 // l'invito va letto subito: più sotto il parametro ?squadra= viene tolto dall'indirizzo
 const SPL_INV=(()=>{try{return /(^|[?&])squadra=/.test(location.search)}catch(e){return false}})();
 // ===================== Condividi l'app (link, QR, WhatsApp, Telegram) e inviti alla squadra =====================
@@ -134,6 +134,7 @@ $('sug-send').onclick=()=>{const t=$('sug-text').value.trim();if(!t)return;
 
 // ===================== Info sull'app =====================
 const NOTES=[
+ ['7.5.16','Sopra ogni gruppo di prenotati ora si vede l\'orario. Toccando "Presente" puoi unirti con un tocco agli orari già scelti dai colleghi.'],
  ['7.5.15','Miglioramenti tecnici per provare le novità in una versione beta separata.'],
  ['7.5.14','I viaggi fatti da una sola persona non compaiono più tra quelli da confermare.'],
  ['7.5.9','Nuova schermata di benvenuto animata per chi arriva da un link, con il pulsante Installa app. Il tutorial parte solo dopo la registrazione.'],

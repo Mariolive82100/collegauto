@@ -3,7 +3,7 @@
 // App normale e beta stanno sullo stesso sito: ognuna usa e cancella solo le proprie copie.
 const BETA=/\/beta\/$/.test(self.registration.scope);
 const FAMILY=BETA?'collegauto-beta-':'collegauto-v';
-const CACHE=FAMILY+(BETA?'v':'')+'7.5.15';
+const CACHE=FAMILY+(BETA?'v':'')+'7.5.16';
 const STATIC=['./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 // all'installazione si salvano la pagina e i file con le versioni esatte che la pagina richiede
 async function precache(){

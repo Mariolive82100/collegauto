@@ -1,4 +1,4 @@
-(window.__V=window.__V||{})['app-prenotazioni']='7.5.15';
+(window.__V=window.__V||{})['app-prenotazioni']='7.5.16';
 // ===================== Prenotazioni: presenze e auto composte in automatico =====================
 // Una sola prenotazione per il prossimo viaggio: prima delle 7:00 è quello di oggi, dopo le 7:00 quello di domani.
 // state.bookings = [{id:'AAAA-MM-GG_idPersona', date, pid, present:true, drive:'si'|'no'|'forse', seats?, by, t}  oppure  {.., absent:true}]
@@ -36,6 +36,8 @@ const SHIFT_ORDER=['flex','reg','alt','cfi','str','nd'];
 const bkShift=b=>SHIFTS[b.shift]?b.shift:'nd';
 const hhmm=t=>String(t||'').replace(/^0(\d)/,'$1');
 const shiftLabel=b=>{const k=bkShift(b),S=SHIFTS[k];if(S.custom)return `${S.t} ${hhmm(b.from)}–${hhmm(b.to)}`;if(S.from)return `${S.t} ${hhmm(S.from)}–${hhmm(S.to)}`;return S.t};
+// solo gli orari di un gruppo, es. "8:00–16:30"
+const shiftTimes=b=>{const S=SHIFTS[bkShift(b)],f=S.custom?b.from:S.from,t=S.custom?b.to:S.to;return f?`${hhmm(f)}–${hhmm(t)}`:S.t};
 function bkLayout(date){const all=bkList(date),groups=[],buckets=new Map();
   all.filter(b=>bkShift(b)!=='solo').forEach(b=>{const k=bkShift(b),key=SHIFTS[k].custom?`${k}|${b.from}|${b.to}`:k;
     if(!buckets.has(key))buckets.set(key,{key,k,label:shiftLabel(b),from:SHIFTS[k].custom?b.from:SHIFTS[k].from||'',list:[]});buckets.get(key).list.push(b)});
@@ -87,7 +89,7 @@ function renderBookings(){
         if(!cars.length)cars=[{driver:'',seats:SEATS_DEF,pax:w.splice(0,SEATS_DEF)}];
         const col=shiftColor(g.label,L.groups.map(x=>x.label)),open=!many||shOpen.has(g.key),mine=g.list.some(b=>b.pid===me);
         const nc=cars.length,ac=cars.map(c=>carH(c,L.cars.length+(g.cars.length?0:1)>1?`Auto ${++n}`:'')).join('');
-        const head=`<span class="shift-l">${many?'Gruppo '+(gi+1):'Presenti'}</span><i>${g.list.length}</i>${mine?'<small class="shift-me">tu</small>':''}${many?`<small class="shift-sub">${nc} ${nc===1?'auto':'auto'}</small><span class="shift-chev" aria-hidden="true">›</span>`:''}`;
+        const head=`<span class="shift-l">${many?'Gruppo '+(gi+1):'Presenti'} <span class="shift-time"><span class="shift-dot">· </span>${esc(shiftTimes(g.list[0]))}</span></span><i>${g.list.length}</i>${mine?'<small class="shift-me">tu</small>':''}${many?`<small class="shift-sub">${nc} ${nc===1?'auto':'auto'}</small><span class="shift-chev" aria-hidden="true">›</span>`:''}`;
         return `<div class="shift${open?' open':''}" style="--sc:${col}">${many?`<button class="shift-h shift-tog" data-shk="${esc(g.key)}" aria-expanded="${open}">${head}</button>`:`<div class="shift-h">${head}</div>`}${open?ac+waitH(w):''}</div>`}).join('')
     :carH({driver:'',seats:SEATS_DEF,pax:[]},'');
   const abs=bkAbsent(d),done=new Set(bkAll(d).map(b=>b.pid)),missP=active().filter(p=>!done.has(p.id));
@@ -134,9 +136,16 @@ function shFlexSet(v){shFlex=!!v;$('sh-sw').setAttribute('aria-checked',String(s
 function shiftOpen(){shPick='';
   const lastSh=(state.bookings||[]).filter(x=>x.pid===myPid()&&(x.shift==='flex'||x.shift==='reg')).sort((a,c)=>(c.t||'').localeCompare(a.t||''))[0];
   shFlexSet(!!(lastSh&&lastSh.shift==='flex'));$('shift-step1').hidden=false;$('shift-step2').hidden=true;$('shift-t').textContent='Che orario fai?';
-  $('shift-d').textContent=`Prossimo viaggio: ${bkLong(tripDay())}.`;$('shift-sheet').hidden=false}
+  $('shift-d').textContent=`Prossimo viaggio: ${bkLong(tripDay())}.`;shiftJoinList();$('shift-sheet').hidden=false}
+// orari già scelti dai colleghi: con un tocco ci si unisce al gruppo
+let shGroups=[];
+function shiftJoinList(){const me=myPid();shGroups=bkLayout(tripDay()).groups.filter(g=>g.k!=='nd'&&g.list.some(b=>b.pid!==me));
+  $('sh-join').hidden=!shGroups.length;
+  $('sh-join-list').innerHTML=shGroups.map((g,i)=>`<button data-join="${i}"><span class="sh-l"><b>${esc(shiftTimes(g.list[0]))}</b><small>${g.list.filter(b=>b.pid!==me).map(b=>esc(name(b.pid))).join(', ')}</small></span><span class="sh-go">Unisciti</span></button>`).join('')}
 function shiftDone(sh){const me=myPid();$('shift-sheet').hidden=true;if(!me)return;bkSet(me,'pres','forse',sh);snack(`Presente · ${shiftLabel(sh)}`)}
 $('shift-step1').onclick=e=>{if(e.target.closest('#sh-sw')){shFlexSet(!shFlex);return}
+  const j=e.target.closest('[data-join]');if(j){const g=shGroups[+j.dataset.join],x=g.list[0];
+    shiftDone(SHIFTS[g.k].custom?{shift:g.k,from:x.from,to:x.to}:{shift:g.k});return}
   const b=e.target.closest('[data-sh]');if(!b)return;let k=b.dataset.sh;
   if(k==='reg'&&shFlex)k='flex';
   if(!SHIFTS[k].custom){shiftDone({shift:k});return}
@@ -146,7 +155,10 @@ $('shift-step1').onclick=e=>{if(e.target.closest('#sh-sw')){shFlexSet(!shFlex);r
 $('sh-ok').onclick=()=>{const f=$('sh-from').value,t=$('sh-to').value;
   if(!f||!t){$('sh-msg').textContent='Indica inizio e fine.';return}
   if(t<=f){$('sh-msg').textContent='La fine deve essere dopo l\'inizio.';return}
-  shiftDone({shift:shPick,from:f,to:t})};
+  // stessi orari di un gruppo esistente o di un orario fisso: si entra in quel gruppo, senza crearne un doppione
+  const fix=['reg','flex'].find(k=>SHIFTS[k].from===f&&SHIFTS[k].to===t);if(fix){shiftDone({shift:fix});return}
+  const same=bkList(tripDay()).find(b=>b.pid!==myPid()&&SHIFTS[bkShift(b)].custom&&b.from===f&&b.to===t);
+  shiftDone({shift:same?same.shift:shPick,from:f,to:t})};
 $('sh-back').onclick=()=>{$('shift-step1').hidden=false;$('shift-step2').hidden=true;$('shift-t').textContent='Che orario fai?'};
 $('shift-cancel').onclick=()=>{$('shift-sheet').hidden=true};
 $('shift-sheet').onclick=e=>{if(e.target.id==='shift-sheet')$('shift-sheet').hidden=true};

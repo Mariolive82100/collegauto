@@ -680,6 +680,13 @@ a.tr-h{text-decoration:none}
 .shift-opts button{display:flex!important;align-items:baseline;justify-content:space-between;gap:10px;min-height:54px!important;padding:10px 14px!important;text-align:left}
 .shift-opts b{font-size:16px}.shift-opts small{font-size:13px;color:var(--muted);font-weight:500}
 .shift-opts [data-sh="solo"]{border-style:dashed!important}
+#shift-step1{max-height:60vh;overflow-y:auto}#shift-step1>*{flex:none}
+#sh-join,#sh-join-list{display:flex;flex-direction:column;gap:8px}#sh-join[hidden]{display:none}
+.sh-cap{margin:0;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.shift-opts [data-join]{align-items:center;border-color:var(--teal)!important}
+#sh-join .sh-l{min-width:0}.sh-go{flex:none;font-size:13px;font-weight:800;color:var(--teal)}
+.shift-time{font-weight:700;white-space:nowrap}
+.shift-tog .shift-time{display:block}.shift-tog .shift-dot{display:none}
 .sh-l{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.shift-opts [data-sh="reg"]{align-items:center}
 .sw{display:inline-flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sw .trk{width:30px;height:18px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .15s}
