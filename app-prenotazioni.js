@@ -1,4 +1,4 @@
-(window.__V=window.__V||{})['app-prenotazioni']='7.5.16';
+(window.__V=window.__V||{})['app-prenotazioni']='7.5.17';
 // ===================== Prenotazioni: presenze e auto composte in automatico =====================
 // Una sola prenotazione per il prossimo viaggio: prima delle 7:00 è quello di oggi, dopo le 7:00 quello di domani.
 // state.bookings = [{id:'AAAA-MM-GG_idPersona', date, pid, present:true, drive:'si'|'no'|'forse', seats?, by, t}  oppure  {.., absent:true}]
@@ -28,6 +28,8 @@ function bkWrite(b,del){
 // turni: chi fa lo stesso orario viaggia insieme; "vado da solo" non entra nelle auto
 const SHIFTS={flex:{t:'Orario flessibile',from:'07:30',to:'16:00'},alt:{t:'Orario',custom:true},reg:{t:'Orario normale',from:'08:00',to:'16:30'},cfi:{t:'CFI',custom:true},str:{t:'Straordinario',custom:true},solo:{t:'Vado da solo'},nd:{t:'Orario non indicato'}};
 // colori diversi per ogni orario (il flessibile è sempre verde acqua, il normale ambra)
+// il venerdì "Orario normale" è 8:00–12:00 (gli altri giorni 8:00–16:30)
+const shDef=(k,date)=>k==='reg'&&new Date((date||tripDay())+'T12:00').getDay()===5?{...SHIFTS.reg,from:'08:00',to:'12:00'}:SHIFTS[k];
 const SH_COL=['var(--g3)','var(--g4)','var(--g5)','var(--g6)','var(--g1)'];
 function shiftColor(label,all){if(/^Orario flessibile/.test(label))return 'var(--teal)';if(/^Orario normale/.test(label))return 'var(--amber)';
   const others=[...new Set(all.filter(l=>!/^Orario (flessibile|normale)/.test(l)))];return SH_COL[Math.max(0,others.indexOf(label))%SH_COL.length]}
@@ -35,12 +37,12 @@ const shOpen=new Set();
 const SHIFT_ORDER=['flex','reg','alt','cfi','str','nd'];
 const bkShift=b=>SHIFTS[b.shift]?b.shift:'nd';
 const hhmm=t=>String(t||'').replace(/^0(\d)/,'$1');
-const shiftLabel=b=>{const k=bkShift(b),S=SHIFTS[k];if(S.custom)return `${S.t} ${hhmm(b.from)}–${hhmm(b.to)}`;if(S.from)return `${S.t} ${hhmm(S.from)}–${hhmm(S.to)}`;return S.t};
+const shiftLabel=b=>{const k=bkShift(b),S=shDef(k,b.date);if(S.custom)return `${S.t} ${hhmm(b.from)}–${hhmm(b.to)}`;if(S.from)return `${S.t} ${hhmm(S.from)}–${hhmm(S.to)}`;return S.t};
 // solo gli orari di un gruppo, es. "8:00–16:30"
-const shiftTimes=b=>{const S=SHIFTS[bkShift(b)],f=S.custom?b.from:S.from,t=S.custom?b.to:S.to;return f?`${hhmm(f)}–${hhmm(t)}`:S.t};
+const shiftTimes=b=>{const S=shDef(bkShift(b),b.date),f=S.custom?b.from:S.from,t=S.custom?b.to:S.to;return f?`${hhmm(f)}–${hhmm(t)}`:S.t};
 function bkLayout(date){const all=bkList(date),groups=[],buckets=new Map();
   all.filter(b=>bkShift(b)!=='solo').forEach(b=>{const k=bkShift(b),key=SHIFTS[k].custom?`${k}|${b.from}|${b.to}`:k;
-    if(!buckets.has(key))buckets.set(key,{key,k,label:shiftLabel(b),from:SHIFTS[k].custom?b.from:SHIFTS[k].from||'',list:[]});buckets.get(key).list.push(b)});
+    if(!buckets.has(key))buckets.set(key,{key,k,label:shiftLabel(b),from:SHIFTS[k].custom?b.from:shDef(k,b.date).from||'',list:[]});buckets.get(key).list.push(b)});
   [...buckets.values()].sort((a,b)=>SHIFT_ORDER.indexOf(a.k)-SHIFT_ORDER.indexOf(b.k)||String(a.from).localeCompare(String(b.from))).forEach(g=>{
     const L=bkLayoutList(g.list);L.cars.forEach(c=>c.grp=g.label);groups.push({...g,cars:L.cars,wait:L.wait,extraYes:L.extraYes})});
   return {groups,cars:groups.flatMap(g=>g.cars),wait:groups.flatMap(g=>g.wait),list:all,solo:all.filter(b=>bkShift(b)==='solo').map(b=>b.pid),extraYes:groups.flatMap(g=>g.extraYes)}}
@@ -132,7 +134,7 @@ $('bk-open').onclick=()=>{const me=myPid();if(!me){needMe();return}
 // --- "Presente": scelta dell'orario (CFI e straordinario chiedono inizio e fine)
 let shPick='';
 let shFlex=false;
-function shFlexSet(v){shFlex=!!v;$('sh-sw').setAttribute('aria-checked',String(shFlex));$('sh-reg-t').textContent=shFlex?'7:30 – 16:00':'8:00 – 16:30'}
+function shFlexSet(v){shFlex=!!v;$('sh-sw').setAttribute('aria-checked',String(shFlex));$('sh-reg-t').textContent=shFlex?'7:30 – 16:00':(r=>hhmm(r.from)+' – '+hhmm(r.to))(shDef('reg'))}
 function shiftOpen(){shPick='';
   const lastSh=(state.bookings||[]).filter(x=>x.pid===myPid()&&(x.shift==='flex'||x.shift==='reg')).sort((a,c)=>(c.t||'').localeCompare(a.t||''))[0];
   shFlexSet(!!(lastSh&&lastSh.shift==='flex'));$('shift-step1').hidden=false;$('shift-step2').hidden=true;$('shift-t').textContent='Che orario fai?';
@@ -156,7 +158,7 @@ $('sh-ok').onclick=()=>{const f=$('sh-from').value,t=$('sh-to').value;
   if(!f||!t){$('sh-msg').textContent='Indica inizio e fine.';return}
   if(t<=f){$('sh-msg').textContent='La fine deve essere dopo l\'inizio.';return}
   // stessi orari di un gruppo esistente o di un orario fisso: si entra in quel gruppo, senza crearne un doppione
-  const fix=['reg','flex'].find(k=>SHIFTS[k].from===f&&SHIFTS[k].to===t);if(fix){shiftDone({shift:fix});return}
+  const fix=['reg','flex'].find(k=>shDef(k).from===f&&shDef(k).to===t);if(fix){shiftDone({shift:fix});return}
   const same=bkList(tripDay()).find(b=>b.pid!==myPid()&&SHIFTS[bkShift(b)].custom&&b.from===f&&b.to===t);
   shiftDone({shift:same?same.shift:shPick,from:f,to:t})};
 $('sh-back').onclick=()=>{$('shift-step1').hidden=false;$('shift-step2').hidden=true;$('shift-t').textContent='Che orario fai?'};
