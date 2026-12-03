@@ -1,5 +1,5 @@
-(window.__V=window.__V||{})['app-core']='7.5.18';
-const APP_VERSION='7.5.18';
+(window.__V=window.__V||{})['app-core']='7.5.19';
+const APP_VERSION='7.5.19';
 // BETA: stessa app pubblicata in /beta/. Memoria del telefono e dati online separati da quelli veri.
 const BETA=/\/beta\/(index\.html)?$/.test(location.pathname);
 if(BETA){

@@ -1,4 +1,4 @@
-(window.__V=window.__V||{})['app-extra']='7.5.18';
+(window.__V=window.__V||{})['app-extra']='7.5.19';
 // l'invito va letto subito: più sotto il parametro ?squadra= viene tolto dall'indirizzo
 const SPL_INV=(()=>{try{return /(^|[?&])squadra=/.test(location.search)}catch(e){return false}})();
 // ===================== Condividi l'app (link, QR, WhatsApp, Telegram) e inviti alla squadra =====================
@@ -134,8 +134,7 @@ $('sug-send').onclick=()=>{const t=$('sug-text').value.trim();if(!t)return;
 
 // ===================== Info sull'app =====================
 const NOTES=[
- ['7.5.18','Il venerdì anche con FLEX l\'orario resta 8:00–12:00 (il FLEX non cambia l\'orario).'],
- ['7.5.17','Il venerdì "Orario normale" è 8:00–12:00 (gli altri giorni resta 8:00–16:30).'],
+ ['7.5.19','Il venerdì: orario normale 8:00–12:00, con FLEX 7:30–11:30.'],
  ['7.5.16','Sopra ogni gruppo di prenotati ora si vede l\'orario. Toccando "Presente" puoi unirti con un tocco agli orari già scelti dai colleghi.'],
  ['7.5.15','Miglioramenti tecnici per provare le novità in una versione beta separata.'],
  ['7.5.14','I viaggi fatti da una sola persona non compaiono più tra quelli da confermare.'],
