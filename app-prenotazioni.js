@@ -1,4 +1,4 @@
-(window.__V=window.__V||{})['app-prenotazioni']='7.5.17';
+(window.__V=window.__V||{})['app-prenotazioni']='7.5.18';
 // ===================== Prenotazioni: presenze e auto composte in automatico =====================
 // Una sola prenotazione per il prossimo viaggio: prima delle 7:00 è quello di oggi, dopo le 7:00 quello di domani.
 // state.bookings = [{id:'AAAA-MM-GG_idPersona', date, pid, present:true, drive:'si'|'no'|'forse', seats?, by, t}  oppure  {.., absent:true}]
@@ -28,8 +28,8 @@ function bkWrite(b,del){
 // turni: chi fa lo stesso orario viaggia insieme; "vado da solo" non entra nelle auto
 const SHIFTS={flex:{t:'Orario flessibile',from:'07:30',to:'16:00'},alt:{t:'Orario',custom:true},reg:{t:'Orario normale',from:'08:00',to:'16:30'},cfi:{t:'CFI',custom:true},str:{t:'Straordinario',custom:true},solo:{t:'Vado da solo'},nd:{t:'Orario non indicato'}};
 // colori diversi per ogni orario (il flessibile è sempre verde acqua, il normale ambra)
-// il venerdì "Orario normale" è 8:00–12:00 (gli altri giorni 8:00–16:30)
-const shDef=(k,date)=>k==='reg'&&new Date((date||tripDay())+'T12:00').getDay()===5?{...SHIFTS.reg,from:'08:00',to:'12:00'}:SHIFTS[k];
+// il venerdì l'orario è 8:00–12:00 sia normale sia FLEX (il FLEX è solo un'etichetta); gli altri giorni normale 8:00–16:30, FLEX 7:30–16:00
+const shDef=(k,date)=>(k==='reg'||k==='flex')&&new Date((date||tripDay())+'T12:00').getDay()===5?{...SHIFTS[k],from:'08:00',to:'12:00'}:SHIFTS[k];
 const SH_COL=['var(--g3)','var(--g4)','var(--g5)','var(--g6)','var(--g1)'];
 function shiftColor(label,all){if(/^Orario flessibile/.test(label))return 'var(--teal)';if(/^Orario normale/.test(label))return 'var(--amber)';
   const others=[...new Set(all.filter(l=>!/^Orario (flessibile|normale)/.test(l)))];return SH_COL[Math.max(0,others.indexOf(label))%SH_COL.length]}
@@ -134,7 +134,7 @@ $('bk-open').onclick=()=>{const me=myPid();if(!me){needMe();return}
 // --- "Presente": scelta dell'orario (CFI e straordinario chiedono inizio e fine)
 let shPick='';
 let shFlex=false;
-function shFlexSet(v){shFlex=!!v;$('sh-sw').setAttribute('aria-checked',String(shFlex));$('sh-reg-t').textContent=shFlex?'7:30 – 16:00':(r=>hhmm(r.from)+' – '+hhmm(r.to))(shDef('reg'))}
+function shFlexSet(v){shFlex=!!v;$('sh-sw').setAttribute('aria-checked',String(shFlex));$('sh-reg-t').textContent=(r=>hhmm(r.from)+' – '+hhmm(r.to))(shDef(shFlex?'flex':'reg'))}
 function shiftOpen(){shPick='';
   const lastSh=(state.bookings||[]).filter(x=>x.pid===myPid()&&(x.shift==='flex'||x.shift==='reg')).sort((a,c)=>(c.t||'').localeCompare(a.t||''))[0];
   shFlexSet(!!(lastSh&&lastSh.shift==='flex'));$('shift-step1').hidden=false;$('shift-step2').hidden=true;$('shift-t').textContent='Che orario fai?';
