@@ -1,0 +1,7 @@
+.claude/settings.local.json
+.env
+.env.*
+*.pem
+*.key
+*serviceAccount*.json
+*adminsdk*.json
