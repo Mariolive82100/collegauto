@@ -1,5 +1,5 @@
-(window.__V=window.__V||{})['app-core']='7.5.19';
-const APP_VERSION='7.5.19';
+(window.__V=window.__V||{})['app-core']='7.5.20';
+const APP_VERSION='7.5.20';
 // BETA: stessa app pubblicata in /beta/. Memoria del telefono e dati online separati da quelli veri.
 const BETA=/\/beta\/(index\.html)?$/.test(location.pathname);
 if(BETA){
@@ -672,7 +672,7 @@ function showView(){const h=location.hash.slice(1);
   const tv=TAB_OF[v]||v;document.querySelectorAll('[data-tab]').forEach(a=>{if(a.dataset.tab===tv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(!$('drawer').hidden)closeMenu();
   window.scrollTo(0,0);
-  setTimeout(()=>{if(v==='conferma')renderPending();if(v==='condividi')renderShare();if(v==='info')renderInfo();if(v==='suggerimenti')renderSug();if(typeof lazySync==='function')lazySync()},0)}
+  setTimeout(()=>{if(v==='conferma'&&typeof renderPending==='function')renderPending();if(v==='condividi')renderShare();if(v==='info')renderInfo();if(v==='suggerimenti')renderSug();if(typeof lazySync==='function')lazySync()},0)}
 window.addEventListener('hashchange',showView);
 document.querySelectorAll('[data-tab]').forEach(a=>a.addEventListener('click',e=>{if(location.hash==='#'+a.dataset.tab){e.preventDefault();window.scrollTo(0,0)}}));
 if(['#nuovo','#prenota'].includes(location.hash))history.replaceState(null,'','#viaggio');

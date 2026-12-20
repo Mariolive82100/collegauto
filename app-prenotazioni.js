@@ -1,4 +1,4 @@
-(window.__V=window.__V||{})['app-prenotazioni']='7.5.19';
+(window.__V=window.__V||{})['app-prenotazioni']='7.5.20';
 // ===================== Prenotazioni: presenze e auto composte in automatico =====================
 // Una sola prenotazione per il prossimo viaggio: prima delle 7:00 è quello di oggi, dopo le 7:00 quello di domani.
 // state.bookings = [{id:'AAAA-MM-GG_idPersona', date, pid, present:true, drive:'si'|'no'|'forse', seats?, by, t}  oppure  {.., absent:true}]
@@ -190,6 +190,11 @@ function pendingDates(){const td=tripDay(),reg=new Set(state.trips.filter(t=>!t.
   return [...ds].filter(d=>{const p=planOf(d);return !(p&&(p.done||p.discarded))&&!reg.has(d)&&(p||pendingCars(d).some(c=>c.driver&&c.passengers.length))}).sort()}   // viaggi fatti da una persona sola: non serve confermarli
 function pendingCars(d){const p=planOf(d);if(p&&Array.isArray(p.cars))return p.cars.map(c=>({driver:c.driver,passengers:[...(c.passengers||[])],grp:c.grp||''}));
   return bkLayout(d).cars.map(c=>({driver:c.driver,passengers:[...c.pax],grp:c.grp||''}))}
+// crea il piano automatico solo se non esiste già (mai sopra uno modificato da qualcuno): transazione sul server
+function autoPlan(d){const cars=pendingCars(d),b={id:planId(d),date:d,plan:true,cars:cars.map(c=>({driver:c.driver,passengers:[...c.passengers],grp:c.grp||''})),by:sync.me||'',t:new Date().toISOString()};
+  state.bookings=(state.bookings||[]).filter(x=>x.id!==b.id);state.bookings.push(b);persistLocal();
+  if(fsdb&&sync.code){const ref=gref().collection('prenotazioni').doc(b.id);
+    fsdb.runTransaction(tx=>tx.get(ref).then(s=>{if(!s.exists)tx.set(ref,b)})).catch(()=>{if(state.bookings.includes(b)){state.bookings=state.bookings.filter(x=>x!==b);persistLocal()}})}}
 function savePlan(d,cars,extra={}){bkWrite({id:planId(d),date:d,plan:true,cars:cars.map(c=>({driver:c.driver,passengers:[...c.passengers],grp:c.grp||''})),by:sync.me||'',t:new Date().toISOString(),...extra})}
 // può confermare, modificare o eliminare un viaggio solo chi ne fa parte (in auto o presente quel giorno)
 function pendCan(d){if(isAdmin())return true;const me=myPid();if(!me)return false;
@@ -242,7 +247,7 @@ $('pend-list').addEventListener('click',e=>{const ok=e.target.closest('[data-mok
   if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent='Tocca di nuovo';setTimeout(()=>{if(del.isConnected){del.dataset.arm='';del.textContent='Elimina viaggio'}},4000);return}
   const t=state.trips.find(x=>x.id===del.dataset.mdel);state.trips=state.trips.filter(x=>x.id!==del.dataset.mdel);persist();render();snack(t?`Viaggio di ${bkLong(t.date)} eliminato`:'Viaggio eliminato')});
 function renderPending(){const ds=pendingDates(),mp=state.trips.filter(t=>t.pend),np=ds.length+mp.length;
-  ds.forEach(d=>{if(!planOf(d))savePlan(d,pendingCars(d))});   // la composizione si fissa al momento in cui scade
+  if(!window.bkFromCache)ds.forEach(d=>{if(!planOf(d))autoPlan(d)});   // la composizione si fissa al momento in cui scade (solo con dati aggiornati dal server: da una copia vecchia sovrascriverebbe le modifiche)
   if(pendEdit&&!ds.includes(pendEdit))pendEdit='';
   $('tab-badge').hidden=!np;$('tab-badge').textContent=np;
   $('dm-pend').textContent=np?`${np} ${np===1?'viaggio':'viaggi'} in attesa`:'Nessun viaggio in attesa';
@@ -282,6 +287,7 @@ function tripClick(e){const go=e.target.closest('[data-go]');
   if(e.target.closest('[data-ok]')){if(!isAdmin()){snack('Solo il creatore della squadra può confermare i viaggi');return}
     const all=pendingCars(d),cars=all.filter(c=>c.driver&&c.passengers.length);
     if(all.some(c=>!c.driver&&c.passengers.length)){snack('Un\'auto non ha il guidatore: tocca Modifica');return}
+    const seen=new Set();for(const c of all)for(const id of [c.driver,...c.passengers]){if(!id)continue;if(seen.has(id)){snack(`${name(id)} è in due auto: tocca Modifica`);return}seen.add(id)}
     if(!cars.length){snack('Serve almeno un\'auto con guidatore e passeggeri');return}
     state.trips.push({id:uid(),date:d,weight:1,note:'',cars:cars.map(c=>({driver:c.driver,passengers:[...c.passengers]}))});
     state.trips.sort((a,b)=>a.date.localeCompare(b.date));savePlan(d,cars,{done:true});persist();render();snack(`Viaggio di ${bkLong(d)} registrato`)}}
@@ -289,6 +295,7 @@ $('trip-rows').onclick=tripClick;$('pend-list').onclick=tripClick;
 $('tr-next-h').onclick=()=>{if(!pendingDates().length&&!state.trips.some(t=>t.pend))return;trOpen.has('next')?trOpen.delete('next'):trOpen.add('next');renderPending()};
 $('pend-list').onchange=e=>{const s=e.target.closest('[data-add]');if(s)s.blur();if(!s||!s.value)return;const d=s.closest('[data-d]').dataset.d;if(!pendCan(d))return;
   const [i,role]=s.dataset.add.split('|'),cars=pendingCars(d),c=cars[+i],id=s.value;if(!c)return;
+  if(cars.some(x=>x.driver===id||x.passengers.includes(id))){snack(`${name(id)} è già in un'auto`);renderPending();return}
   if(role==='drv')c.driver=id;else{if(c.passengers.length>=SEATS_DEF){snack('Quell\'auto è piena');return}c.passengers.push(id)}
   pendSave(d,cars);snack(`${name(id)} aggiunto`)};
 // trascinamento con il dito (o il mouse) dalla maniglia ⋮⋮
@@ -303,6 +310,6 @@ function dragEnd(){if(!drag)return;const {d,from,over,ghost,row}=drag;drag=null;
   if(over){over.classList.remove('drop-over');moveSlot(d,from,over.dataset.slot)}else renderPending()}
 addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
 const _render4=render;render=function(){_render4();renderBookings();renderPending()};
-renderBookings();
+renderBookings();renderPending();
 setInterval(()=>{if(!document.hidden)renderBookings()},60000);   // alle 7:00 la tabella si azzera da sola
 
